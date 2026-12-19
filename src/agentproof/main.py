@@ -1,7 +1,7 @@
-
 from fastapi import FastAPI
 
 from agentproof.api.routes.tickets import router as tickets_router
+from agentproof.api.routes.ai import router as ai_router
 
 
 app = FastAPI(
@@ -20,3 +20,4 @@ def health_check():
 
 
 app.include_router(tickets_router)
+app.include_router(ai_router)
