@@ -1,11 +1,42 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
-class AIChatRequest(BaseModel):
+class AIClassification(BaseModel):
+    answer: str = Field(
+    min_length=1,
+    max_length=2000,
+    )
     """
-    Data required to send a message to the AI assistant.
+    Structured AI-generated assessment of a support request.
     """
 
+    intent: Literal[
+        "login_issue",
+        "billing_issue",
+        "technical_issue",
+        "account_security",
+        "general_question",
+        "unknown",
+    ]
+
+    priority: Literal[
+        "low",
+        "normal",
+        "high",
+        "urgent",
+    ]
+
+    requires_human: bool
+
+    reason: str = Field(
+        min_length=1,
+        max_length=500,
+    )
+
+
+class AIChatRequest(BaseModel):
     message: str = Field(
         min_length=1,
         max_length=4000,
@@ -13,19 +44,12 @@ class AIChatRequest(BaseModel):
 
 
 class AIUsage(BaseModel):
-    """
-    Token usage returned by the model.
-    """
-
     input_tokens: int
     output_tokens: int
 
 
 class AIChatResponse(BaseModel):
-    """
-    Response returned by the AgentProof AI endpoint.
-    """
-
     answer: str
+    classification: AIClassification
     model: str
     usage: AIUsage

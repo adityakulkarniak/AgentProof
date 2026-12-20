@@ -18,24 +18,29 @@ class OllamaClient:
     async def chat(
         self,
         messages: list[dict[str, str]],
+        format_schema: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """
         Send conversation messages to Ollama and return its response.
+
+        Optionally request output matching a JSON schema.
         """
 
         url = f"{self.base_url}/api/chat"
 
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
             "stream": False,
         }
 
+        if format_schema is not None:
+            payload["format"] = format_schema
+
         try:
             async with httpx.AsyncClient(
                 timeout=self.timeout
             ) as client:
-
                 response = await client.post(
                     url,
                     json=payload,
@@ -43,9 +48,7 @@ class OllamaClient:
 
                 response.raise_for_status()
 
-                result = response.json()
-
-                return result
+                return response.json()
 
         except httpx.TimeoutException as exc:
             raise RuntimeError(

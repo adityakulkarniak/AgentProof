@@ -1,5 +1,12 @@
+from pydantic import ValidationError
+
 from agentproof.ai.client import OllamaClient
-from agentproof.schemas.ai import AIChatResponse, AIUsage
+from agentproof.ai.prompts import build_chat_messages
+from agentproof.schemas.ai import (
+    AIChatResponse,
+    AIClassification,
+    AIUsage,
+)
 
 
 class AIService:
@@ -15,41 +22,37 @@ class AIService:
         message: str,
     ) -> AIChatResponse:
         """
-        Generate a response to a customer-support message.
+        Generate a structured customer-support response.
         """
 
-        messages = [
-            {
-                "role": "system",
-                "content": (
-                    "You are AgentProof, an AI customer support assistant. "
-                    "Be helpful, clear, professional, and honest. "
-                    "Do not invent account information or claim to have "
-                    "performed actions you have not actually performed. "
-                    "If information is missing, ask the customer for it."
-                ),
-            },
-            {
-                "role": "user",
-                "content": message,
-            },
-        ]
+        messages = build_chat_messages(message)
 
-        result = await self.client.chat(messages)
+        format_schema = AIClassification.model_json_schema()
+
+        result = await self.client.chat(
+            messages,
+            format_schema=format_schema,
+        )
 
         try:
             answer = result["message"]["content"]
+
+            classification = AIClassification.model_validate_json(
+                answer
+            )
+
             model = result["model"]
             input_tokens = result["prompt_eval_count"]
             output_tokens = result["eval_count"]
 
-        except (KeyError, TypeError) as exc:
+        except (KeyError, TypeError, ValidationError) as exc:
             raise RuntimeError(
-                "Ollama returned an unexpected response format."
+                "Ollama returned an invalid structured response."
             ) from exc
 
         return AIChatResponse(
-            answer=answer,
+            answer=classification.answer,
+            classification=classification,
             model=model,
             usage=AIUsage(
                 input_tokens=input_tokens,
