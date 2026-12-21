@@ -4,13 +4,12 @@ from pydantic import BaseModel, Field
 
 
 class AIClassification(BaseModel):
+    """Structured AI-generated assessment of a support request."""
+
     answer: str = Field(
-    min_length=1,
-    max_length=2000,
+        min_length=1,
+        max_length=2000,
     )
-    """
-    Structured AI-generated assessment of a support request.
-    """
 
     intent: Literal[
         "login_issue",
@@ -48,8 +47,22 @@ class AIUsage(BaseModel):
     output_tokens: int
 
 
+class AIChatSource(BaseModel):
+    """A knowledge-base chunk used to generate an answer."""
+
+    source: str
+    chunk_index: int
+    similarity: float
+
+
 class AIChatResponse(BaseModel):
     answer: str
     classification: AIClassification
     model: str
     usage: AIUsage
+
+    sources: list[AIChatSource] = Field(
+        default_factory=list,
+    )
+
+    rag_used: bool = False

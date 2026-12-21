@@ -1,9 +1,9 @@
-
 from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 
 from agentproof.ai.graphs.nodes import classify_request
+from agentproof.ai.graphs.rag_nodes import answer_from_knowledge
 from agentproof.ai.graphs.state import SupportAgentState
 from agentproof.ai.graphs.ticket_nodes import (
     detect_ticket_reference,
@@ -14,21 +14,22 @@ from agentproof.ai.graphs.ticket_nodes import (
 
 def route_after_ticket_detection(
     state: SupportAgentState,
-) -> Literal["investigate_ticket", "end"]:
+) -> Literal["investigate_ticket", "answer_from_knowledge"]:
     """
-    Decide whether the graph should investigate a ticket.
+    Route ticket-reference requests to ticket investigation.
+    Route all other requests to knowledge-based answering.
     """
 
     if state.get("ticket_id") is not None:
         return "investigate_ticket"
 
-    return "end"
+    return "answer_from_knowledge"
 
 
 def build_support_graph():
     graph_builder = StateGraph(SupportAgentState)
 
-    # Register workflow nodes.
+    # Register nodes.
     graph_builder.add_node("classify_request", classify_request)
     graph_builder.add_node(
         "detect_ticket_reference",
@@ -42,31 +43,38 @@ def build_support_graph():
         "format_ticket_response",
         format_ticket_response,
     )
+    graph_builder.add_node(
+        "answer_from_knowledge",
+        answer_from_knowledge,
+    )
 
-    # Define the workflow entry point.
+    # Start with request classification.
     graph_builder.add_edge(START, "classify_request")
 
-    # Detect whether the customer supplied a ticket ID.
+    # Detect a ticket reference after classification.
     graph_builder.add_edge(
         "classify_request",
         "detect_ticket_reference",
     )
 
-    # Route based on the detected ticket ID.
+    # Choose the appropriate support workflow.
     graph_builder.add_conditional_edges(
         "detect_ticket_reference",
         route_after_ticket_detection,
         {
             "investigate_ticket": "investigate_ticket",
-            "end": END,
+            "answer_from_knowledge": "answer_from_knowledge",
         },
     )
 
-    # Retrieve the ticket and format its response.
+    # Ticket investigation path.
     graph_builder.add_edge(
         "investigate_ticket",
         "format_ticket_response",
     )
     graph_builder.add_edge("format_ticket_response", END)
+
+    # Knowledge-based answer path.
+    graph_builder.add_edge("answer_from_knowledge", END)
 
     return graph_builder.compile()

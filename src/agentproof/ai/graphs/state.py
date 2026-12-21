@@ -1,16 +1,10 @@
-
 from typing import Any, TypedDict
 
 from agentproof.schemas.ai import AIClassification
 
 
 class SupportAgentState(TypedDict):
-    """
-    Shared state for the AgentProof customer-support agent.
-
-    Every LangGraph node reads information from this state
-    and returns updates to it.
-    """
+    """Shared state for the AgentProof support workflow."""
 
     # Original customer request
     message: str
@@ -18,17 +12,21 @@ class SupportAgentState(TypedDict):
     # AI-generated classification
     classification: AIClassification | None
 
-    # Ticket investigation information
+    # Ticket investigation
     ticket_id: int | None
     ticket_data: dict[str, Any] | None
 
-    # Human escalation decision
+    # RAG results
+    sources: list[dict[str, Any]]
+    rag_used: bool
+
+    # Human escalation
     requires_human: bool
 
     # Final customer-facing response
     final_response: str | None
 
-    # Model and token usage information
+    # Model and token usage
     model: str | None
     input_tokens: int
     output_tokens: int

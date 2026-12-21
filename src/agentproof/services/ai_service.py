@@ -1,4 +1,3 @@
-
 import logging
 from typing import Any
 
@@ -16,26 +15,25 @@ logger = logging.getLogger(__name__)
 
 class AIService:
     """
-    Application service responsible for AI customer-support responses.
+    Application service responsible for AI support responses.
 
-    LangGraph manages the internal support-agent workflow.
-    AIService converts the graph result into our public API schema.
+    LangGraph manages the internal workflow.
+    This service converts graph results into the public API response.
     """
 
     def __init__(self) -> None:
-        # Build the graph once when the service is initialized.
         self.graph = build_support_graph()
 
     async def generate_response(self, message: str) -> AIChatResponse:
-        """
-        Run the support-agent graph and return a validated API response.
-        """
+        """Execute the support workflow and return its result."""
 
         initial_state: dict[str, Any] = {
             "message": message,
             "classification": None,
             "ticket_id": None,
             "ticket_data": None,
+            "sources": [],
+            "rag_used": False,
             "requires_human": False,
             "final_response": None,
             "model": None,
@@ -45,10 +43,8 @@ class AIService:
         }
 
         try:
-            # Execute the complete LangGraph workflow.
             result = await self.graph.ainvoke(initial_state)
 
-            # Retrieve and validate the model classification.
             classification = result.get("classification")
 
             if classification is None:
@@ -61,8 +57,6 @@ class AIService:
                     classification
                 )
 
-            # Prefer the graph's final response.
-            # This may contain a database-backed ticket summary.
             final_answer = (
                 result.get("final_response")
                 or classification.answer
@@ -76,13 +70,10 @@ class AIService:
                     "The support agent returned an empty response."
                 )
 
-            # Keep the classification answer consistent with the
-            # final customer-facing response.
             classification = classification.model_copy(
                 update={"answer": final_answer}
             )
 
-            # Build the public API response.
             return AIChatResponse(
                 answer=final_answer,
                 classification=classification,
@@ -91,6 +82,8 @@ class AIService:
                     input_tokens=result.get("input_tokens", 0),
                     output_tokens=result.get("output_tokens", 0),
                 ),
+                sources=result.get("sources") or [],
+                rag_used=result.get("rag_used", False),
             )
 
         except (ValidationError, KeyError, TypeError) as exc:
