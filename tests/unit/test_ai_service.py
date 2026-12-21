@@ -4,97 +4,127 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from agentproof.schemas.ai import AIClassification
 from agentproof.services.ai_service import AIService
 
 
-def test_ai_service_returns_formatted_response(monkeypatch):
-    # Arrange: prepare a fake Ollama response containing valid JSON.
-    fake_ollama_response = {
-        "message": {
-            "content": """
-            {
-                "answer": "Please use the password recovery process.",
-                "intent": "login_issue",
-                "priority": "normal",
-                "requires_human": false,
-                "reason": "The customer reports a login problem."
-            }
-            """
-        },
+def make_classification():
+    return AIClassification(
+        answer="Please use the password recovery process.",
+        intent="login_issue",
+        priority="normal",
+        requires_human=False,
+        reason="The customer reports a login problem.",
+    )
+
+
+def make_graph_result(final_response=None):
+    classification = make_classification()
+
+    return {
+        "message": "I cannot log into my account.",
+        "classification": classification,
+        "ticket_id": None,
+        "ticket_data": None,
+        "requires_human": False,
+        "final_response": final_response,
         "model": "qwen3:1.7b",
-        "prompt_eval_count": 25,
-        "eval_count": 45,
+        "input_tokens": 25,
+        "output_tokens": 45,
+        "error": None,
     }
 
+
+def test_ai_service_returns_classification_response(monkeypatch):
     service = AIService()
 
-    fake_chat = AsyncMock(
-        return_value=fake_ollama_response
+    fake_ainvoke = AsyncMock(
+        return_value=make_graph_result()
     )
 
-    monkeypatch.setattr(
-        service.client,
-        "chat",
-        fake_chat,
-    )
+    monkeypatch.setattr(service.graph, "ainvoke", fake_ainvoke)
 
-    # Act: call the AI service.
     response = asyncio.run(
-        service.generate_response(
-            "I cannot log into my account."
-        )
+        service.generate_response("I cannot log into my account.")
     )
 
-    # Assert: verify the customer-facing answer.
     assert response.answer == (
         "Please use the password recovery process."
     )
-
-    # Verify structured classification.
     assert response.classification.intent == "login_issue"
-    assert response.classification.priority == "normal"
-    assert response.classification.requires_human is False
-    assert response.classification.reason == (
-        "The customer reports a login problem."
-    )
-
-    # Verify model information and token usage.
+    assert response.classification.answer == response.answer
     assert response.model == "qwen3:1.7b"
     assert response.usage.input_tokens == 25
     assert response.usage.output_tokens == 45
 
-    # Verify that Ollama was called with a JSON schema.
-    fake_chat.assert_awaited_once()
-
-    call_kwargs = fake_chat.await_args.kwargs
-
-    assert "format_schema" in call_kwargs
-    assert call_kwargs["format_schema"]["type"] == "object"
+    fake_ainvoke.assert_awaited_once()
 
 
-def test_ai_service_handles_unexpected_model_response(monkeypatch):
-    # Arrange: simulate an unexpected response from Ollama.
+def test_ai_service_returns_ticket_investigation_response(monkeypatch):
     service = AIService()
 
-    fake_chat = AsyncMock(
+    ticket_response = (
+        "I found your ticket.\n\n"
+        "Ticket ID: 3\n"
+        "Title: Unable to access account\n"
+        "Status: open\n"
+        "Priority: high"
+    )
+
+    fake_ainvoke = AsyncMock(
+        return_value=make_graph_result(
+            final_response=ticket_response
+        )
+    )
+
+    monkeypatch.setattr(service.graph, "ainvoke", fake_ainvoke)
+
+    response = asyncio.run(
+        service.generate_response("Find ticket 3")
+    )
+
+    assert response.answer == ticket_response
+    assert response.classification.answer == ticket_response
+
+    fake_ainvoke.assert_awaited_once()
+
+
+def test_ai_service_handles_missing_classification(monkeypatch):
+    service = AIService()
+
+    fake_ainvoke = AsyncMock(
+        return_value={"classification": None}
+    )
+
+    monkeypatch.setattr(service.graph, "ainvoke", fake_ainvoke)
+
+    with pytest.raises(
+        RuntimeError,
+        match="could not generate a support response",
+    ):
+        asyncio.run(service.generate_response("Hello"))
+
+    fake_ainvoke.assert_awaited_once()
+
+
+def test_ai_service_handles_invalid_graph_result(monkeypatch):
+    service = AIService()
+
+    fake_ainvoke = AsyncMock(
         return_value={
-            "unexpected": "response"
+            "classification": {"unexpected": "data"},
+            "model": "qwen3:1.7b",
+            "input_tokens": 10,
+            "output_tokens": 10,
         }
     )
 
-    monkeypatch.setattr(
-        service.client,
-        "chat",
-        fake_chat,
-    )
+    monkeypatch.setattr(service.graph, "ainvoke", fake_ainvoke)
 
-    # Act and Assert: the service should raise a clear error.
     with pytest.raises(
         RuntimeError,
-        match="invalid structured response",
+        match="invalid response",
     ):
-        asyncio.run(
-            service.generate_response("Hello")
-        )
+        asyncio.run(service.generate_response("Hello"))
 
-    fake_chat.assert_awaited_once()
+    fake_ainvoke.assert_awaited_once()
