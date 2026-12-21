@@ -1,0 +1,21 @@
+﻿---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+        __start__([<p>__start__</p>]):::first
+        classify_request(classify_request)
+        detect_ticket_reference(detect_ticket_reference)
+        investigate_ticket(investigate_ticket)
+        format_ticket_response(format_ticket_response)
+        __end__([<p>__end__</p>]):::last
+        __start__ --> classify_request;
+        classify_request --> detect_ticket_reference;
+        detect_ticket_reference -. &nbsp;end&nbsp; .-> __end__;
+        detect_ticket_reference -.-> investigate_ticket;
+        investigate_ticket --> format_ticket_response;
+        format_ticket_response --> __end__;
+        classDef default fill:#f2f0ff,line-height:1.2
+        classDef first fill-opacity:0
+        classDef last fill:#bfb6fc
