@@ -35,3 +35,9 @@ Add-Content .\.gitignore "`n# Generated AgentProof evaluation reports`nreports/e
 if (-not (Select-String -Path .gitignore -Pattern '^reports/$' -Quiet)) {
     Add-Content .gitignore "`nreports/"
 }
+# Observability output
+logs/
+*.log
+
+# Generated evaluation reports
+reports/

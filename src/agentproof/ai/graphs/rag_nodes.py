@@ -1,4 +1,3 @@
-
 from typing import Any
 
 from agentproof.ai.graphs.state import SupportAgentState
@@ -12,9 +11,9 @@ async def answer_from_knowledge(
     state: SupportAgentState,
 ) -> dict[str, Any]:
     """
-    Generate a customer-support answer using retrieved knowledge.
+    Generate a support answer using retrieved knowledge.
 
-    This LangGraph node reuses the existing RAGService.
+    Add RAG model token usage to the existing classification usage.
     """
 
     result = await rag_service.answer_question(
@@ -37,6 +36,14 @@ async def answer_from_knowledge(
         "rag_used": True,
         "requires_human": (
             state.get("requires_human", False)
-            or not bool(result.evidence)
+            or result.requires_human
+        ),
+        "input_tokens": (
+            state.get("input_tokens", 0)
+            + result.input_tokens
+        ),
+        "output_tokens": (
+            state.get("output_tokens", 0)
+            + result.output_tokens
         ),
     }

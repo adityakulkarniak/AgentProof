@@ -4,7 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     """
-    Central configuration for the AgentProof application.
+    Central configuration for AgentProof.
+
     Values are loaded from environment variables and .env.
     """
 
@@ -25,6 +26,17 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:1.7b"
     ollama_timeout_seconds: float = 120.0
+
+    # Observability
+    log_level: str = "INFO"
+
+    # LangSmith configuration
+    langsmith_enabled: bool = False
+    langsmith_api_key: SecretStr | None = None
+    langsmith_endpoint: str = (
+        "https://api.smith.langchain.com"
+    )
+    langsmith_project: str = "agentproof"
 
 
 settings = Settings()
