@@ -128,3 +128,23 @@ def test_ai_service_handles_invalid_graph_result(monkeypatch):
         asyncio.run(service.generate_response("Hello"))
 
     fake_ainvoke.assert_awaited_once()
+
+
+def test_ai_service_propagates_human_escalation(monkeypatch):
+    service = AIService()
+
+    graph_result = make_graph_result()
+    graph_result["requires_human"] = True
+
+    fake_ainvoke = AsyncMock(return_value=graph_result)
+
+    monkeypatch.setattr(service.graph, "ainvoke", fake_ainvoke)
+
+    response = asyncio.run(
+        service.generate_response("I need help from a human.")
+    )
+
+    assert response.requires_human is True
+    assert response.classification.requires_human is True
+
+    fake_ainvoke.assert_awaited_once()

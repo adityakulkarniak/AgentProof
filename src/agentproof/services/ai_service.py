@@ -1,3 +1,4 @@
+
 import logging
 from typing import Any
 
@@ -70,8 +71,16 @@ class AIService:
                     "The support agent returned an empty response."
                 )
 
+            requires_human = (
+                result.get("requires_human", False)
+                or classification.requires_human
+            )
+
             classification = classification.model_copy(
-                update={"answer": final_answer}
+                update={
+                    "answer": final_answer,
+                    "requires_human": requires_human,
+                }
             )
 
             return AIChatResponse(
@@ -84,6 +93,7 @@ class AIService:
                 ),
                 sources=result.get("sources") or [],
                 rag_used=result.get("rag_used", False),
+                requires_human=requires_human,
             )
 
         except (ValidationError, KeyError, TypeError) as exc:

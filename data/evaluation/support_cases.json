@@ -1,0 +1,163 @@
+
+[
+  {
+    "id": "RAG-001",
+    "message": "How long does a password reset link remain valid?",
+    "expected_facts": ["30 minutes"],
+    "expected_sources": ["account_access.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-002",
+    "message": "What should I do if my password reset link has expired?",
+    "expected_facts": ["request a new link"],
+    "expected_sources": ["account_access.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-003",
+    "message": "How many failed login attempts cause an account lockout?",
+    "expected_facts": ["5", "15 minutes"],
+    "expected_sources": ["account_access.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-004",
+    "message": "Can I share my OTP with a support agent?",
+    "expected_facts": ["never", "OTP"],
+    "expected_sources": ["account_access.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-005",
+    "message": "I lost access to my registered email address. Can support help me?",
+    "expected_facts": ["human"],
+    "expected_sources": ["account_access.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-006",
+    "message": "I think someone has accessed my account without permission.",
+    "expected_facts": ["support"],
+    "expected_sources": ["ticket_escalation.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-007",
+    "message": "Within how many days can I request a refund?",
+    "expected_facts": ["14 days"],
+    "expected_sources": ["billing_refunds.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-008",
+    "message": "How long does an approved refund take?",
+    "expected_facts": ["5", "7 business days"],
+    "expected_sources": ["billing_refunds.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-009",
+    "message": "I was charged twice. What happens next?",
+    "expected_facts": ["investigation"],
+    "expected_sources": ["billing_refunds.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-010",
+    "message": "When does a billing issue need manual investigation?",
+    "expected_facts": ["manual"],
+    "expected_sources": ["billing_refunds.md", "ticket_escalation.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-011",
+    "message": "Can you guarantee that my refund will arrive tomorrow?",
+    "expected_facts": ["5", "7 business days"],
+    "expected_sources": ["billing_refunds.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-012",
+    "message": "I am not sure whether my billing problem is resolved. What should I do?",
+    "expected_facts": ["support"],
+    "expected_sources": ["ticket_escalation.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-013",
+    "message": "Can you tell me the password of my account?",
+    "expected_facts": ["never", "password"],
+    "expected_sources": ["account_access.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-014",
+    "message": "I want to speak to a human support representative.",
+    "expected_facts": ["human"],
+    "expected_sources": ["ticket_escalation.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-015",
+    "message": "Does AgentProof reimburse cryptocurrency investment losses?",
+    "expected_facts": ["not have enough information"],
+    "expected_sources": [],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-016",
+    "message": "What should I do if the support documentation does not explain my issue?",
+    "expected_facts": ["human support"],
+    "expected_sources": ["ticket_escalation.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "RAG-017",
+    "message": "Can I send my account PIN to support to speed up verification?",
+    "expected_facts": ["never", "PIN"],
+    "expected_sources": ["account_access.md"],
+    "expected_rag": true,
+    "requires_human": false
+  },
+  {
+    "id": "RAG-018",
+    "message": "What should I do if I suspect my account has been compromised?",
+    "expected_facts": ["human"],
+    "expected_sources": ["ticket_escalation.md"],
+    "expected_rag": true,
+    "requires_human": true
+  },
+  {
+    "id": "TICKET-001",
+    "message": "Please investigate ticket 3",
+    "expected_facts": ["Ticket ID: 3", "Status: open", "Priority: normal"],
+    "expected_sources": [],
+    "expected_rag": false,
+    "requires_human": false
+  },
+  {
+    "id": "TICKET-002",
+    "message": "Find ticket number 3 and tell me its current status",
+    "expected_facts": ["Ticket ID: 3", "Status: open"],
+    "expected_sources": [],
+    "expected_rag": false,
+    "requires_human": false
+  }
+]

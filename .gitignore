@@ -31,3 +31,7 @@ data/processed/*
 # OS files
 .DS_Store
 Thumbs.db
+Add-Content .\.gitignore "`n# Generated AgentProof evaluation reports`nreports/evaluation/*.json"
+if (-not (Select-String -Path .gitignore -Pattern '^reports/$' -Quiet)) {
+    Add-Content .gitignore "`nreports/"
+}

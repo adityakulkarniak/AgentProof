@@ -1,3 +1,4 @@
+
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -6,10 +7,7 @@ from pydantic import BaseModel, Field
 class AIClassification(BaseModel):
     """Structured AI-generated assessment of a support request."""
 
-    answer: str = Field(
-        min_length=1,
-        max_length=2000,
-    )
+    answer: str = Field(min_length=1, max_length=2000)
 
     intent: Literal[
         "login_issue",
@@ -20,26 +18,15 @@ class AIClassification(BaseModel):
         "unknown",
     ]
 
-    priority: Literal[
-        "low",
-        "normal",
-        "high",
-        "urgent",
-    ]
+    priority: Literal["low", "normal", "high", "urgent"]
 
     requires_human: bool
 
-    reason: str = Field(
-        min_length=1,
-        max_length=500,
-    )
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class AIChatRequest(BaseModel):
-    message: str = Field(
-        min_length=1,
-        max_length=4000,
-    )
+    message: str = Field(min_length=1, max_length=4000)
 
 
 class AIUsage(BaseModel):
@@ -61,8 +48,9 @@ class AIChatResponse(BaseModel):
     model: str
     usage: AIUsage
 
-    sources: list[AIChatSource] = Field(
-        default_factory=list,
-    )
+    sources: list[AIChatSource] = Field(default_factory=list)
 
     rag_used: bool = False
+
+    # Whether this request should be handled by human support.
+    requires_human: bool = False
