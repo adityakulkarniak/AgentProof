@@ -1,18 +1,17 @@
-import logging
 
+import logging
 from typing import Any
 
 from pydantic import ValidationError
 
 from agentproof.ai.graphs.support_graph import build_support_graph
-from agentproof.config import settings
 from agentproof.observability.context import get_request_id
-from agentproof.observability.langsmith import configure_langsmith
 from agentproof.schemas.ai import (
     AIChatResponse,
     AIClassification,
     AIUsage,
 )
+from agentproof.services.escalation_service import create_escalation
 
 
 logger = logging.getLogger(__name__)
@@ -23,13 +22,11 @@ class AIService:
     Application service responsible for AI support responses.
 
     LangGraph manages the internal workflow.
-    This service converts graph results into the public API response.
+    This service converts graph results into the public API response
+    and creates a human escalation when required.
     """
 
     def __init__(self) -> None:
-
-        configure_langsmith(settings)
-
         self.graph = build_support_graph()
 
     async def generate_response(
@@ -67,12 +64,13 @@ class AIService:
         }
 
         try:
-
+            # 1. Execute the LangGraph support workflow.
             result = await self.graph.ainvoke(
                 initial_state,
                 config=run_config,
             )
 
+            # 2. Validate the classification.
             classification = result.get("classification")
 
             if classification is None:
@@ -85,6 +83,7 @@ class AIService:
                     classification
                 )
 
+            # 3. Get the final response.
             final_answer = (
                 result.get("final_response")
                 or classification.answer
@@ -98,11 +97,62 @@ class AIService:
                     "The support agent returned an empty response."
                 )
 
+            # 4. Determine whether human support is required.
             requires_human = (
                 result.get("requires_human", False)
                 or classification.requires_human
             )
 
+            # 5. Create an escalation when required.
+            escalation_id: int | None = None
+
+            if requires_human:
+                try:
+                    escalation = create_escalation(
+                        customer_message=message,
+                        reason=(
+                            classification.reason
+                            or "The request requires human support."
+                        ),
+                        ticket_id=result.get("ticket_id"),
+                    )
+
+                    escalation_id = escalation.id
+
+                    final_answer = (
+                        f"{final_answer}\n\n"
+                        "Your request has been added to the "
+                        "human support queue. "
+                        f"Reference: #{escalation_id}."
+                    )
+
+                    logger.info(
+                        "Human support escalation created.",
+                        extra={
+                            "event": "escalation_created",
+                            "request_id": request_id,
+                            "escalation_id": escalation_id,
+                            "ticket_id": result.get("ticket_id"),
+                        },
+                    )
+
+                except Exception:
+                    logger.exception(
+                        "Could not create human support escalation.",
+                        extra={
+                            "event": "escalation_creation_failed",
+                            "request_id": request_id,
+                        },
+                    )
+
+                    final_answer = (
+                        f"{final_answer}\n\n"
+                        "This issue requires human support, but "
+                        "we could not add it to the support queue "
+                        "automatically. Please contact support directly."
+                    )
+
+            # 6. Update the classification with the final answer.
             classification = classification.model_copy(
                 update={
                     "answer": final_answer,
@@ -110,6 +160,7 @@ class AIService:
                 }
             )
 
+            # 7. Build the public API response.
             response = AIChatResponse(
                 answer=final_answer,
                 classification=classification,
@@ -121,17 +172,21 @@ class AIService:
                 sources=result.get("sources") or [],
                 rag_used=result.get("rag_used", False),
                 requires_human=requires_human,
+                escalation_id=escalation_id,
             )
 
+            # 8. Log completion.
             logger.info(
-                "Support agent completed",
+                "Support agent completed.",
                 extra={
                     "event": "support_agent_completed",
+                    "request_id": request_id,
                     "model": response.model,
                     "input_tokens": response.usage.input_tokens,
                     "output_tokens": response.usage.output_tokens,
                     "rag_used": response.rag_used,
                     "requires_human": response.requires_human,
+                    "escalation_id": response.escalation_id,
                     "sources_count": len(response.sources),
                 },
             )
@@ -145,6 +200,7 @@ class AIService:
                 extra={
                     "event": "support_agent_invalid_response",
                     "error_type": type(exc).__name__,
+                    "request_id": request_id,
                 },
             )
 
@@ -159,6 +215,7 @@ class AIService:
                 extra={
                     "event": "support_agent_failed",
                     "error_type": type(exc).__name__,
+                    "request_id": request_id,
                 },
             )
 

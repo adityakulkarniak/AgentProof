@@ -4,7 +4,7 @@ from agentproof.config import settings
 from agentproof.observability.logging import configure_logging
 from agentproof.observability.langsmith import configure_langsmith
 from agentproof.observability.middleware import RequestContextMiddleware
-
+from agentproof.api.routes.escalations import router as escalations_router
 
 # Configure logging and tracing before importing API routes.
 configure_logging()
@@ -34,3 +34,4 @@ def health_check():
 
 app.include_router(tickets_router)
 app.include_router(ai_router)
+app.include_router(escalations_router)
