@@ -115,7 +115,7 @@
   {
     "id": "RAG-015",
     "message": "Does AgentProof reimburse cryptocurrency investment losses?",
-    "expected_facts": ["not have enough information"],
+    "expected_facts": ["don't have enough information"],
     "expected_sources": [],
     "expected_rag": true,
     "requires_human": true

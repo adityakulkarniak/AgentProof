@@ -1,4 +1,6 @@
+
 import logging
+import re
 import time
 
 from dataclasses import dataclass
@@ -48,6 +50,26 @@ HOW TO USE THE EVIDENCE:
 """
 
 
+STOP_WORDS = {
+    "a", "about", "after", "all", "an", "and", "are", "as",
+    "at", "be", "been", "before", "can", "could", "does",
+    "do", "for", "from", "had", "has", "have", "how", "i",
+    "if", "in", "into", "is", "it", "me", "my", "of", "on",
+    "or", "our", "please", "should", "the", "their", "them",
+    "there", "this", "to", "was", "what", "when", "where",
+    "which", "who", "why", "will", "with", "would", "you",
+    "your", "customer", "customers",
+}
+
+
+HUMAN_SUPPORT_PATTERN = re.compile(
+    r"\b(?:human support|human assistance|support team|"
+    r"billing support|escalat(?:e|ed|ion|ing)|"
+    r"identity verification)\b",
+    re.IGNORECASE,
+)
+
+
 @dataclass
 class RAGAnswer:
     answer: str
@@ -58,9 +80,7 @@ class RAGAnswer:
 
 
 def extract_usage_counts(response) -> tuple[int, int]:
-    """
-    Extract usage metadata from an Ollama LangChain AIMessage.
-    """
+    """Extract token usage from a LangChain Ollama response."""
 
     usage_metadata = getattr(
         response,
@@ -68,15 +88,8 @@ def extract_usage_counts(response) -> tuple[int, int]:
         None,
     ) or {}
 
-    input_tokens = usage_metadata.get(
-        "input_tokens",
-        0,
-    )
-
-    output_tokens = usage_metadata.get(
-        "output_tokens",
-        0,
-    )
+    input_tokens = usage_metadata.get("input_tokens", 0)
+    output_tokens = usage_metadata.get("output_tokens", 0)
 
     response_metadata = getattr(
         response,
@@ -97,6 +110,89 @@ def extract_usage_counts(response) -> tuple[int, int]:
         )
 
     return int(input_tokens), int(output_tokens)
+
+
+def _normalise_token(token: str) -> str:
+    """Apply lightweight normalisation for word matching."""
+
+    if len(token) > 5 and token.endswith("ing"):
+        return token[:-3]
+
+    if len(token) > 4 and token.endswith("ed"):
+        return token[:-2]
+
+    if len(token) > 3 and token.endswith("s"):
+        return token[:-1]
+
+    return token
+
+
+def _meaningful_terms(text: str) -> set[str]:
+    """Return normalised, non-trivial terms from text."""
+
+    tokens = re.findall(r"[a-z0-9]+", text.lower())
+
+    return {
+        _normalise_token(token)
+        for token in tokens
+        if token not in STOP_WORDS and len(token) > 1
+    }
+
+
+def extract_supported_sentence(
+    question: str,
+    evidence: list[RetrievedChunk],
+) -> tuple[str, str] | None:
+    """
+    Find a sentence in retrieved evidence that shares enough
+    meaningful terms with the customer's question.
+
+    This is an extractive fallback, not a similarity threshold
+    or a substitute for semantic retrieval.
+    """
+
+    question_terms = _meaningful_terms(question)
+
+    if not question_terms:
+        return None
+
+    minimum_matches = 1 if len(question_terms) == 1 else 2
+
+    best_match: tuple[int, str, str] | None = None
+
+    for chunk in evidence:
+        # Split on sentence punctuation and line breaks.
+        sentences = re.split(
+            r"(?<=[.!?])\s+|\n+",
+            chunk.content,
+        )
+
+        for sentence in sentences:
+            sentence = sentence.strip().lstrip("-* ").strip()
+
+            if not sentence:
+                continue
+
+            sentence_terms = _meaningful_terms(sentence)
+            matched_terms = question_terms & sentence_terms
+            score = len(matched_terms)
+
+            if score < minimum_matches:
+                continue
+
+            if best_match is None or score > best_match[0]:
+                best_match = (
+                    score,
+                    sentence,
+                    chunk.source,
+                )
+
+    if best_match is None:
+        return None
+
+    _, sentence, source = best_match
+
+    return sentence, source
 
 
 class RAGService:
@@ -141,7 +237,6 @@ Then follow the system instructions.
         if not question.strip():
             raise ValueError("Question cannot be empty.")
 
-        # Measure retrieval separately.
         retrieval_started = time.perf_counter()
 
         with SessionLocal() as db:
@@ -165,7 +260,6 @@ Then follow the system instructions.
         )
 
         if not evidence:
-
             return RAGAnswer(
                 answer=(
                     f"{ABSTENTION_PREFIX} "
@@ -213,8 +307,40 @@ Then follow the system instructions.
             response
         )
 
-        requires_human = answer.lower().startswith(
+        model_abstained = answer.lower().startswith(
             ABSTENTION_PREFIX.lower()
+        )
+
+        fallback_used = False
+
+        if model_abstained:
+            supported_sentence = extract_supported_sentence(
+                question=question,
+                evidence=evidence,
+            )
+
+            if supported_sentence is not None:
+                sentence, source = supported_sentence
+
+                answer = (
+                    f"According to {source}: {sentence}"
+                )
+
+                fallback_used = True
+
+                logger.warning(
+                    "RAG extractive fallback used",
+                    extra={
+                        "event": "rag_extractive_fallback",
+                        "source": source,
+                    },
+                )
+
+        requires_human = (
+            answer.lower().startswith(
+                ABSTENTION_PREFIX.lower()
+            )
+            or bool(HUMAN_SUPPORT_PATTERN.search(answer))
         )
 
         logger.info(
@@ -227,6 +353,7 @@ Then follow the system instructions.
                 "output_tokens": output_tokens,
                 "requires_human": requires_human,
                 "sources_count": len(evidence),
+                "fallback_used": fallback_used,
             },
         )
 
