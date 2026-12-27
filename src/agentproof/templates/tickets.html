@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Tickets · AgentProof{% endblock %}
+{% block breadcrumb %}Tickets{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">SUPPORT OPERATIONS</div><h1>Ticket workspace.</h1><p>Review fictional support tickets and create test records for agent investigations.</p></div><button class="button primary" id="toggle-create">＋ New ticket</button></div>
+<div class="notice"><strong>Demo environment:</strong> Only use fictional names and information. Tickets are stored in the connected database.</div>
+<section class="panel create-panel" id="create-panel" hidden>
+  <div class="panel-heading"><div><h2>Create a demo ticket</h2><p>Use this ticket to test the agent's controlled lookup tool.</p></div></div>
+  <form id="ticket-form" class="form-grid">
+    <label class="form-field full">Ticket title<input id="ticket-title" maxlength="200" required placeholder="Example: Cannot access account"></label>
+    <label class="form-field full">Description<textarea id="ticket-description" rows="3" required placeholder="Describe the fictional customer issue"></textarea></label>
+    <label class="form-field">Priority<select id="ticket-priority"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
+    <div class="form-actions"><button class="button primary" type="submit">Create ticket</button><button class="button secondary" id="cancel-create" type="button">Cancel</button></div>
+  </form>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><h2>All tickets</h2><p id="ticket-subtitle">Loading tickets…</p></div><button class="button secondary small" id="refresh-tickets">↻ Refresh</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Description</th><th>Priority</th><th>Status</th><th>Created</th></tr></thead><tbody id="tickets-body"><tr><td colspan="5" class="loading">Loading tickets…</td></tr></tbody></table></div>
+  <div id="tickets-empty" class="empty-state" hidden><strong>No tickets found</strong><p>Create a fictional demo ticket to get started.</p></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/tickets.js"></script>{% endblock %}

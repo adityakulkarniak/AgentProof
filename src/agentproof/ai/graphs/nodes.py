@@ -3,12 +3,14 @@ import logging
 import re
 from typing import Any
 
-from langchain_ollama import ChatOllama
 from pydantic import ValidationError
 
 from agentproof.ai.prompts import build_classification_prompt
 from agentproof.ai.graphs.state import SupportAgentState
-from agentproof.config import settings
+from agentproof.ai.model import (
+    build_chat_model,
+    get_chat_model_name,
+)
 from agentproof.schemas.ai import AIClassification
 
 
@@ -108,23 +110,21 @@ async def classify_request(
     state: SupportAgentState,
 ) -> dict[str, Any]:
     """
-    Classify a customer-support request using LangChain and Ollama.
+    Classify a customer-support request using the configured
+    LangChain chat model.
 
     This function is a LangGraph node.
 
-    Ollama JSON mode requests JSON output.
+    JSON mode requests structured JSON output.
     Pydantic validates the returned JSON against AIClassification.
     """
 
     message = state["message"]
 
     try:
-        model = ChatOllama(
-            model=settings.ollama_model,
-            base_url=settings.ollama_base_url,
-            temperature=0,
-            num_predict=512,
-            format="json",
+        model = build_chat_model(
+            json_mode=True,
+            max_tokens=512,
         )
 
         prompt = build_classification_prompt()
@@ -166,7 +166,7 @@ async def classify_request(
             "classification": classification,
             "requires_human": classification.requires_human,
             "final_response": classification.answer,
-            "model": settings.ollama_model,
+            "model": get_chat_model_name(),
             "input_tokens": input_tokens,
             "output_tokens": output_tokens,
             "error": None,

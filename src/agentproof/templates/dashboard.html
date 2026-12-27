@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Overview · AgentProof{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">WORKSPACE OVERVIEW</div><h1>Good support starts with clarity.</h1><p>Monitor the support agent, tickets and human handoffs from one place.</p></div>
+  <a class="button primary" href="/playground">✳ Test the agent</a>
+</div>
+<div class="notice"><strong>Demo data:</strong> This environment is for evaluation. Do not enter real customer information, passwords or one-time codes.</div>
+<div class="stat-grid">
+  <article class="stat-card"><div class="stat-top"><span>API status</span><span class="stat-icon">⌁</span></div><div class="stat-value" id="api-status">Checking…</div><div class="stat-foot" id="api-detail">Connecting to AgentProof</div></article>
+  <article class="stat-card"><div class="stat-top"><span>Total tickets</span><span class="stat-icon">▤</span></div><div class="stat-value" id="ticket-count">—</div><div class="stat-foot">Stored support requests</div></article>
+  <article class="stat-card"><div class="stat-top"><span>Escalations</span><span class="stat-icon">↗</span></div><div class="stat-value" id="escalation-count">—</div><div class="stat-foot">Cases requiring human attention</div></article>
+  <article class="stat-card"><div class="stat-top"><span>Pending handoffs</span><span class="stat-icon">◷</span></div><div class="stat-value" id="pending-count">—</div><div class="stat-foot">Awaiting support team action</div></article>
+</div>
+<div class="section-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>How AgentProof works</h2><p>A controlled support workflow, not an unrestricted chatbot.</p></div><span class="pill blue">AI workflow</span></div>
+    <div class="workflow">
+      <div class="workflow-step"><span>01</span><div><strong>Understand the request</strong><small>Classify intent, urgency and risk.</small></div></div>
+      <div class="workflow-step"><span>02</span><div><strong>Find approved evidence</strong><small>Retrieve relevant knowledge-base content.</small></div></div>
+      <div class="workflow-step"><span>03</span><div><strong>Investigate when needed</strong><small>Use controlled tools to look up an existing ticket.</small></div></div>
+      <div class="workflow-step"><span>04</span><div><strong>Answer or escalate</strong><small>Respond with evidence or create a human handoff.</small></div></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Recent escalations</h2><p>Cases that need human attention.</p></div><a class="text-link" href="/escalations-ui">View queue →</a></div>
+    <div id="recent-escalations" class="compact-list"><div class="loading">Loading queue…</div></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/dashboard.js"></script>{% endblock %}

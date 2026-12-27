@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>{% block title %}AgentProof{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <span class="brand-mark">A</span>
+        <span><strong>AgentProof</strong><small>Support intelligence</small></span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="nav">
+        <a class="{% if active_page == 'dashboard' %}active{% endif %}" href="/"> <span>▦</span> Overview</a>
+        <a class="{% if active_page == 'playground' %}active{% endif %}" href="/playground"><span>✳</span> AI Playground</a>
+        <a class="{% if active_page == 'tickets' %}active{% endif %}" href="/tickets-ui"><span>▤</span> Tickets</a>
+        <a class="{% if active_page == 'escalations' %}active{% endif %}" href="/escalations-ui"><span>↗</span> Escalations</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="demo-note"><span class="status-dot"></span><div><strong>Demo environment</strong><small>Use fictional customer data</small></div></div>
+        <small class="muted">AgentProof · Independent product build</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">A</span><strong>AgentProof</strong></div>
+        <div class="breadcrumb">Workspace <span>/</span> {% block breadcrumb %}Overview{% endblock %}</div>
+        <div class="topbar-right"><span class="live-indicator"></span> Demo instance</div>
+      </header>
+      <section class="page-content">
+        {% block content %}{% endblock %}
+      </section>
+      <footer class="footer">AgentProof is an independent product demo. All sample customer records are fictional.</footer>
+    </main>
+  </div>
+  <script src="/static/js/common.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

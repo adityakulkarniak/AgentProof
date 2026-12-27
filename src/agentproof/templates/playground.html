@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}AI Playground · AgentProof{% endblock %}
+{% block breadcrumb %}AI Playground{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">INTERACTIVE DEMO</div><h1>Talk to the support agent.</h1><p>Ask a support question and inspect the decisions and evidence behind the response.</p></div><span class="pill green">Agent workflow</span></div>
+<div class="playground-layout">
+  <section class="panel chat-panel">
+    <div class="panel-heading"><div><h2>Customer conversation</h2><p>Use a fictional support scenario.</p></div><span class="pill blue">AgentProof AI</span></div>
+    <div class="chat-transcript" id="chat-transcript">
+      <div class="assistant-message"><div class="avatar">A</div><div class="message-bubble"><strong>AgentProof</strong><p>Hello! I can answer questions using the approved knowledge base, investigate existing tickets, and identify cases that need human support.</p></div></div>
+    </div>
+    <form id="chat-form" class="chat-form">
+      <label class="sr-only" for="message-input">Your support question</label>
+      <textarea id="message-input" maxlength="4000" rows="3" placeholder="Example: I forgot my password. How can I reset it?" required></textarea>
+      <div class="chat-form-bottom"><span class="muted">Do not enter passwords, OTPs or real personal data.</span><button class="button primary" id="send-button" type="submit">Send message <span>→</span></button></div>
+    </form>
+    <div class="suggestions"><span>Try:</span><button type="button" class="suggestion" data-prompt="How do I reset my password?">Password reset</button><button type="button" class="suggestion" data-prompt="I was charged twice for my subscription.">Billing issue</button><button type="button" class="suggestion" data-prompt="Please investigate ticket 3.">Investigate ticket 3</button></div>
+  </section>
+  <aside class="panel inspector">
+    <div class="panel-heading"><div><h2>Decision inspector</h2><p>Structured output from the latest response.</p></div></div>
+    <div id="inspector-empty" class="empty-state"><div class="empty-icon">⌕</div><strong>No response yet</strong><p>Send a message to inspect the agent's classification, evidence and handoff decision.</p></div>
+    <div id="inspector-data" hidden>
+      <div class="inspector-section"><div class="field-label">INTENT</div><div id="intent-value" class="inspector-value">—</div></div>
+      <div class="inspector-section"><div class="field-label">PRIORITY</div><div id="priority-value" class="inspector-value">—</div></div>
+      <div class="inspector-section"><div class="field-label">HUMAN SUPPORT</div><div id="human-value" class="inspector-value">—</div></div>
+      <div class="inspector-section"><div class="field-label">REASON</div><p id="reason-value" class="inspector-copy">—</p></div>
+      <div class="inspector-section"><div class="field-label">KNOWLEDGE BASE</div><div id="rag-value" class="inspector-value">—</div><div id="sources-list" class="source-list"></div></div>
+      <div class="inspector-section"><div class="field-label">MODEL & USAGE</div><p id="model-value" class="inspector-copy">—</p></div>
+      <div class="inspector-section" id="escalation-result" hidden><div class="field-label">ESCALATION CREATED</div><p class="inspector-copy">Escalation <strong id="escalation-id"></strong> was saved to the human-support queue.</p><a class="text-link" href="/escalations-ui">Open escalation queue →</a></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/playground.js"></script>{% endblock %}

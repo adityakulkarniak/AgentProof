@@ -6,9 +6,11 @@ import time
 from dataclasses import dataclass
 
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_ollama import ChatOllama
 
-from agentproof.config import settings
+from agentproof.ai.model import (
+    build_chat_model,
+    get_chat_model_name,
+)
 from agentproof.db.database import SessionLocal
 from agentproof.retrieval.service import RetrievedChunk, retrieve_chunks
 
@@ -80,7 +82,7 @@ class RAGAnswer:
 
 
 def extract_usage_counts(response) -> tuple[int, int]:
-    """Extract token usage from a LangChain Ollama response."""
+    """Extract token usage from a LangChain model response."""
 
     usage_metadata = getattr(
         response,
@@ -161,7 +163,6 @@ def extract_supported_sentence(
     best_match: tuple[int, str, str] | None = None
 
     for chunk in evidence:
-        # Split on sentence punctuation and line breaks.
         sentences = re.split(
             r"(?<=[.!?])\s+|\n+",
             chunk.content,
@@ -199,13 +200,8 @@ class RAGService:
 
     def __init__(self) -> None:
 
-        self.model = ChatOllama(
-            model=settings.ollama_model,
-            base_url=settings.ollama_base_url,
-            temperature=0,
-            num_predict=512,
-            reasoning=False,
-        )
+        # Uses Ollama locally or Cloudflare when configured.
+        self.model = build_chat_model(max_tokens=512)
 
         self.prompt = ChatPromptTemplate.from_messages(
             [
@@ -348,7 +344,7 @@ Then follow the system instructions.
             extra={
                 "event": "rag_model_completed",
                 "duration_ms": round(model_duration_ms, 2),
-                "model": settings.ollama_model,
+                "model": get_chat_model_name(),
                 "input_tokens": input_tokens,
                 "output_tokens": output_tokens,
                 "requires_human": requires_human,
