@@ -287,17 +287,12 @@ Then follow the system instructions.
             time.perf_counter() - model_started
         ) * 1000
 
-        if not isinstance(response.content, str):
-            raise RuntimeError(
-                "The RAG model returned an unsupported response format."
-            )
-
-        answer = response.content.strip()
-
-        if not answer:
-            raise RuntimeError(
-                "The RAG model returned an empty response."
-            )
+        # Handle empty or unsupported model response formats safely.
+        answer = (
+            response.content.strip()
+            if isinstance(response.content, str)
+            else ""
+        )
 
         input_tokens, output_tokens = extract_usage_counts(
             response
@@ -309,7 +304,9 @@ Then follow the system instructions.
 
         fallback_used = False
 
-        if model_abstained:
+        # Recover when the model returns an empty answer or
+        # abstains despite relevant evidence being available.
+        if not answer or model_abstained:
             supported_sentence = extract_supported_sentence(
                 question=question,
                 evidence=evidence,
@@ -318,10 +315,7 @@ Then follow the system instructions.
             if supported_sentence is not None:
                 sentence, source = supported_sentence
 
-                answer = (
-                    f"According to {source}: {sentence}"
-                )
-
+                answer = f"According to {source}: {sentence}"
                 fallback_used = True
 
                 logger.warning(
@@ -329,6 +323,19 @@ Then follow the system instructions.
                     extra={
                         "event": "rag_extractive_fallback",
                         "source": source,
+                    },
+                )
+
+            elif not answer:
+                answer = (
+                    f"{ABSTENTION_PREFIX} "
+                    "Please contact human support for assistance."
+                )
+
+                logger.warning(
+                    "RAG empty response fallback used",
+                    extra={
+                        "event": "rag_empty_response_fallback",
                     },
                 )
 

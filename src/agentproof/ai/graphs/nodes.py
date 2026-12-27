@@ -124,7 +124,7 @@ async def classify_request(
     try:
         model = build_chat_model(
             json_mode=True,
-            max_tokens=1024,
+            max_tokens=256,
         )
 
         prompt = build_classification_prompt()
@@ -138,7 +138,6 @@ async def classify_request(
         )
 
         # JSON mode does not replace application-level validation.
-        # We still need to validate the model's actual response.
         if not isinstance(raw_response.content, str):
             raise RuntimeError(
                 "The model returned an unsupported response format."
