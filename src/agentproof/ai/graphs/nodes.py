@@ -124,7 +124,7 @@ async def classify_request(
     try:
         model = build_chat_model(
             json_mode=True,
-            max_tokens=512,
+            max_tokens=1024,
         )
 
         prompt = build_classification_prompt()
