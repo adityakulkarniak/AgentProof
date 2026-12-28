@@ -32,6 +32,56 @@ The repository's interactive case study explains the problem, system boundaries,
 
 A real demo GIF/video is a capture task, not an illustration task. No fabricated product recording or fake LangSmith screenshot is included. Add those assets after recording the deployed application and verifying a real trace.
 
+
+## The independent product-building journey
+
+AgentProof did not begin as a complete AI agent. I built it in layers, starting with a working backend and adding capabilities as the product needed them. The order below is the clearest way to understand that progression; in practice, some work overlapped and earlier parts were revisited when testing exposed gaps.
+
+### 01 — Foundation: make the data and API dependable
+
+I started with the application basics: FastAPI routes, PostgreSQL, a ticket model, SQLAlchemy services, Alembic migrations and backend tests. That gave the product a real place to store and retrieve support records before introducing AI.
+
+**Why this mattered:** an assistant cannot reliably investigate a ticket if the application has no reliable source of ticket data.
+
+### 02 — AI integration: bring in a local model
+
+Next, I connected Ollama and Qwen to the API, added prompts and structured response schemas, and handled model errors. I then introduced LangChain's model interface while keeping the existing API contract working.
+
+**Why this mattered:** I wanted model output to fit into a predictable application response, rather than letting an unstructured chat response become the product.
+
+### 03 — Agent engineering: make the workflow explicit
+
+I moved the support behavior into LangGraph, defined the state and workflow nodes, and added a controlled, read-only ticket lookup tool backed by PostgreSQL.
+
+**Why this mattered:** the system needs to recognize when a ticket reference is present, use the tool only in that case, and format its response from the record actually returned.
+
+### 04 — Knowledge intelligence: ground answers in approved content
+
+I added a retrieval path using PostgreSQL with pgvector, so policy and support questions can be answered using relevant chunks from the approved knowledge base.
+
+**Why this mattered:** support policy should come from documented source material, not from a model guessing based on its training. When the evidence is not there, the assistant should say so.
+
+### 05 — Reliability: test failure paths and human handoff
+
+I built functional evaluation cases and tests around retrieval, tools and application behavior. The completed functional evaluation run reported **20/20 cases passing**. I also added failure handling, structured logging and persisted escalation records for cases that need a person.
+
+**Why this mattered:** a useful support product must handle unknown tickets, missing evidence and sensitive cases—not just the happy path. The LLM-judge relevance and groundedness scores are separate diagnostic measures, not the 20/20 functional result.
+
+### 06 — Product delivery: make it usable
+
+I added the dashboard, AI Playground, Tickets and Escalations pages, prepared the deployment configuration, documented the project and deployed the public application.
+
+**Why this mattered:** I wanted someone to be able to try the product and understand what it does without first setting up the development environment.
+
+### 07 — Product presentation: show the work honestly
+
+I prepared this README, the interactive case study, architecture and workflow explanations, and the live product links. The real end-to-end screen recording and a verified LangSmith trace screenshot are still pending. I have left those as open evidence tasks rather than presenting mockups as real product captures.
+
+**The point of this journey:** this is an independently built product, not a claim that every part was easy or that the work happened in a perfect straight line. The source code, tests, commits and deployed application are the evidence. Planned work and evidence that has not yet been captured are labelled as such.
+
+**Explore:** [Interactive case study](https://adityakulkarniak.github.io/AgentProof/) · [Interactive system visuals](https://adityakulkarniak.github.io/AgentProof/visualizations/) · [Live application](https://agentproof-demo-n13k.onrender.com/)
+
+
 ## Problem
 
 Customer-support teams repeatedly answer policy questions, investigate ticket status, and decide which cases need human attention. A generic LLM can produce fluent but unsupported answers; a rule-only system struggles with varied natural-language requests; and unrestricted tools create unnecessary operational risk.
