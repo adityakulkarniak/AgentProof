@@ -1,0 +1,21 @@
+flowchart TD
+    question[Customer question] --> embedding[EmbeddingService.embed_text]
+    embedding --> search[pgvector cosine-distance search]
+    search --> topk[Return up to 3 knowledge chunks]
+    topk --> evidence{Evidence available?}
+    evidence -->|No| abstain[Abstain: insufficient information]
+    abstain --> human1[requires_human = true]
+    evidence -->|Yes| credential{Credential disclosure question?}
+    credential -->|Yes| safe[Deterministic credential-safety response]
+    credential -->|No| llm[Qwen model with question + evidence context]
+    llm --> quality{Answer complete and evidence-supported?}
+    quality -->|Yes| answer[Return grounded answer]
+    quality -->|No| fallback[Try supported extractive sentence]
+    fallback --> found{Supported sentence found?}
+    found -->|Yes| answer
+    found -->|No| abstain2[Abstain and require human support]
+    safe --> output[Return answer + source references]
+    answer --> output
+    abstain2 --> human2[requires_human = true]
+    human1 --> output
+    human2 --> output
