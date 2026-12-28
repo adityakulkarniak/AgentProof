@@ -13,7 +13,8 @@ async def answer_from_knowledge(
     """
     Generate a support answer using retrieved knowledge.
 
-    Add RAG model token usage to the existing classification usage.
+    Add RAG model token usage to classification usage.
+    Preserve escalation decisions made by either stage.
     """
 
     result = await rag_service.answer_question(
@@ -30,14 +31,16 @@ async def answer_from_knowledge(
         for chunk in result.evidence
     ]
 
+    requires_human = (
+        state.get("requires_human", False)
+        or result.requires_human
+    )
+
     return {
         "final_response": result.answer,
         "sources": sources,
         "rag_used": True,
-        "requires_human": (
-            state.get("requires_human", False)
-            or result.requires_human
-        ),
+        "requires_human": requires_human,
         "input_tokens": (
             state.get("input_tokens", 0)
             + result.input_tokens

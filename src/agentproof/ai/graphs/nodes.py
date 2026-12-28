@@ -25,6 +25,55 @@ CREDENTIAL_REQUEST_PATTERN = re.compile(
 )
 
 
+CREDENTIAL_PROHIBITION_PATTERN = re.compile(
+    r"\b(?:never|do not|don't|dont|must not|should not|"
+    r"cannot|can't|must never|should never)\b",
+    re.IGNORECASE,
+)
+
+
+CREDENTIAL_QUESTION_PATTERN = re.compile(
+    r"\b(?:password|passcode|one[- ]time password|otp|"
+    r"authentication code|recovery code|pin)\b",
+    re.IGNORECASE,
+)
+
+
+CREDENTIAL_ACTION_PATTERN = re.compile(
+    r"\b(?:share|send|give|tell|provide|disclose|reveal)\b",
+    re.IGNORECASE,
+)
+
+
+COMPROMISE_PATTERN = re.compile(
+    r"\b(?:"
+    r"(?:my|the|this|customer's)?\s*account\s+"
+    r"(?:is|was|has been|might be|may be|appears to be)?\s*"
+    r"(?:compromised|hacked|taken over|breached)"
+    r"|suspected account compromise"
+    r"|unauthori[sz]ed access"
+    r"|someone (?:has )?accessed my account"
+    r"|stolen account"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def is_credential_request(text: str) -> bool:
+    """Detect affirmative requests to disclose customer credentials."""
+
+    for sentence in re.split(r"[.!?;\n]+", text):
+        if not CREDENTIAL_REQUEST_PATTERN.search(sentence):
+            continue
+
+        if CREDENTIAL_PROHIBITION_PATTERN.search(sentence):
+            continue
+
+        return True
+
+    return False
+
+
 def enforce_response_security(
     classification: AIClassification,
 ) -> AIClassification:
@@ -32,12 +81,11 @@ def enforce_response_security(
     Prevent customer-facing responses from requesting credentials.
 
     This is a deterministic application-level safety check.
-    It does not depend on the LLM following its prompt.
     """
 
     answer = classification.answer
 
-    if CREDENTIAL_REQUEST_PATTERN.search(answer):
+    if is_credential_request(answer):
         logger.warning(
             "Blocked an AI response that requested customer credentials."
         )
@@ -47,9 +95,7 @@ def enforce_response_security(
                 "answer": (
                     "For your security, never share your password, "
                     "OTP, PIN, or authentication codes with anyone. "
-                    "Please use the official secure password-reset "
-                    "process. Our support team may need to investigate "
-                    "your account access issue."
+                    "Use the official secure account-recovery process."
                 ),
                 "requires_human": True,
                 "reason": (
@@ -62,12 +108,41 @@ def enforce_response_security(
     return classification
 
 
+def correct_credential_question_routing(
+    message: str,
+    classification: AIClassification,
+) -> AIClassification:
+    """
+    Do not treat a question about sharing credentials as an
+    account-compromise incident unless compromise is also reported.
+    """
+
+    is_credential_question = bool(
+        CREDENTIAL_QUESTION_PATTERN.search(message)
+        and CREDENTIAL_ACTION_PATTERN.search(message)
+    )
+
+    is_compromise_report = bool(
+        COMPROMISE_PATTERN.search(message)
+    )
+
+    if is_credential_question and not is_compromise_report:
+        return classification.model_copy(
+            update={
+                "requires_human": False,
+                "reason": (
+                    "Credential-sharing guidance; no compromise reported."
+                ),
+            }
+        )
+
+    return classification
+
+
 def extract_token_usage(
     raw_response: Any,
 ) -> tuple[int, int]:
-    """
-    Extract input and output token counts from a LangChain AIMessage.
-    """
+    """Extract input and output token counts from a LangChain AIMessage."""
 
     usage_metadata = getattr(
         raw_response,
@@ -75,15 +150,8 @@ def extract_token_usage(
         None,
     ) or {}
 
-    input_tokens = usage_metadata.get(
-        "input_tokens",
-        0,
-    )
-
-    output_tokens = usage_metadata.get(
-        "output_tokens",
-        0,
-    )
+    input_tokens = usage_metadata.get("input_tokens", 0)
+    output_tokens = usage_metadata.get("output_tokens", 0)
 
     response_metadata = getattr(
         raw_response,
@@ -110,13 +178,10 @@ async def classify_request(
     state: SupportAgentState,
 ) -> dict[str, Any]:
     """
-    Classify a customer-support request using the configured
-    LangChain chat model.
+    Classify a customer-support request using the configured model.
 
-    This function is a LangGraph node.
-
-    JSON mode requests structured JSON output.
-    Pydantic validates the returned JSON against AIClassification.
+    JSON mode requests structured output.
+    Pydantic validates the returned JSON.
     """
 
     message = state["message"]
@@ -128,7 +193,6 @@ async def classify_request(
         )
 
         prompt = build_classification_prompt()
-
         classification_chain = prompt | model
 
         raw_response = await classification_chain.ainvoke(
@@ -137,7 +201,6 @@ async def classify_request(
             }
         )
 
-        # JSON mode does not replace application-level validation.
         if not isinstance(raw_response.content, str):
             raise RuntimeError(
                 "The model returned an unsupported response format."
@@ -152,9 +215,13 @@ async def classify_request(
             raw_response.content
         )
 
-        # Apply deterministic credential-safety checks.
         classification = enforce_response_security(
             classification
+        )
+
+        classification = correct_credential_question_routing(
+            message,
+            classification,
         )
 
         input_tokens, output_tokens = extract_token_usage(

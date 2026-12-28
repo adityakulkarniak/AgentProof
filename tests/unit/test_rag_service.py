@@ -10,6 +10,15 @@ from agentproof.rag.service import (
     RetrievedChunk,
     extract_supported_sentence,
 )
+from agentproof.rag.service import (
+    ABSTENTION_PREFIX,
+    RAGService,
+    RetrievedChunk,
+    build_credential_safety_response,
+    extract_refund_timing_sentence,
+    extract_supported_sentence,
+    should_escalate_question,
+)
 
 
 class FakeSession:
@@ -192,3 +201,52 @@ def test_rag_rejects_empty_question():
         assert str(exc) == "Question cannot be empty."
     else:
         raise AssertionError("Expected ValueError")
+
+def test_credential_sharing_question_gets_deterministic_warning(
+    monkeypatch,
+):
+    evidence = [
+        make_chunk(
+            "Customers should never share their OTP with support agents."
+        )
+    ]
+
+    service = configure_service(
+        monkeypatch,
+        evidence,
+        "This answer should not be used.",
+    )
+
+    result = asyncio.run(
+        service.answer_question(
+            "Can I share my OTP with a support agent?"
+        )
+    )
+
+    assert "never share" in result.answer.lower()
+    assert "otp" in result.answer.lower()
+    assert result.requires_human is False
+
+
+def test_compromised_account_requires_human_support():
+    assert should_escalate_question(
+        "My account is compromised and I need help."
+    ) is True
+
+
+def test_refund_timing_fallback_finds_documented_policy():
+    evidence = [
+        make_chunk(
+            "Approved refunds are processed within 5 to 7 business days.",
+            source="billing_refunds.md",
+        )
+    ]
+
+    result = extract_refund_timing_sentence(
+        "Can you guarantee that my refund will arrive tomorrow?",
+        evidence,
+    )
+
+    assert result is not None
+    assert "5 to 7 business days" in result[0]
+    assert result[1] == "billing_refunds.md"

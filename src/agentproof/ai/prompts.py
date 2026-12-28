@@ -1,4 +1,3 @@
-
 from langchain_core.prompts import ChatPromptTemplate
 
 
@@ -22,8 +21,9 @@ ACCURACY:
   system tool has confirmed that the action succeeded.
 
 SECURITY:
-- Never ask customers to reveal their passwords.
+- Never ask customers to reveal passwords.
 - Never ask customers to reveal one-time passwords or authentication codes.
+- Never recommend sharing PINs or password-reset links.
 - Do not recommend bypassing account security.
 - Do not disclose another customer's private information.
 
@@ -65,6 +65,7 @@ answer:
 - Maximum 25 words.
 - Give a concise, helpful customer-facing response.
 - Never request passwords, OTPs, PINs, or authentication codes.
+- Never recommend sharing credentials.
 
 intent:
 Choose exactly one:
@@ -84,8 +85,13 @@ Choose exactly one:
 
 requires_human:
 - Must be the JSON boolean true or false.
-- Use true for suspected account compromise or issues requiring
-  human investigation.
+- Use true for suspected account compromise.
+- Use true when registered-email access requires human identity verification.
+- Use true for billing disputes requiring manual investigation.
+- Use true when the customer explicitly requests human support.
+- A question asking whether a customer can share an OTP, PIN, password,
+  or password-reset link does not by itself require human intervention.
+- Do not treat a security question as proof of account compromise.
 - Ordinary password-reset guidance does not automatically require
   human intervention.
 
@@ -115,9 +121,7 @@ OUTPUT:
 
 
 def build_chat_messages(message: str) -> list[dict[str, str]]:
-    """
-    Build the message list sent to the language model.
-    """
+    """Build the message list sent to the language model."""
 
     return [
         {
@@ -132,9 +136,7 @@ def build_chat_messages(message: str) -> list[dict[str, str]]:
 
 
 def build_classification_prompt() -> ChatPromptTemplate:
-    """
-    Build the LangChain prompt used by the classification node.
-    """
+    """Build the LangChain prompt used by the classification node."""
 
     return ChatPromptTemplate.from_messages(
         [

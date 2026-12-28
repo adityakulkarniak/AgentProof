@@ -123,3 +123,20 @@ def test_ticket_case_does_not_require_llm_judge():
 
     assert result["checks"]["llm_judge"] is True
     assert result["passed"] is True
+
+def test_evaluator_accepts_calendar_days_wording():
+    from agentproof.evaluation.evaluators import fact_is_present
+
+    assert fact_is_present(
+        "14 days",
+        "Customers may request a refund within 14 calendar days.",
+    ) is True
+
+
+def test_evaluator_accepts_investigate_wording():
+    from agentproof.evaluation.evaluators import fact_is_present
+
+    assert fact_is_present(
+        "investigation",
+        "Support must investigate both transaction records.",
+    ) is True
