@@ -25,6 +25,62 @@
       ? '<span class="status amber">Human support required</span>'
       : '<span class="status green">No handoff requested</span>';
     document.getElementById("reason-value").textContent = c.reason || "No reason supplied.";
+    // Render a response-derived trace from fields returned by /ai/chat.
+    // This does not expose hidden model reasoning or invent node timings.
+    const trace = document.getElementById("execution-trace");
+    trace.replaceChildren();
+    const traceSteps = [
+      {
+        title: "Request classified",
+        detail: "Intent: " + (c.intent || "unknown") + " · Priority: " + (c.priority || "unknown"),
+        state: "done"
+      },
+      data.rag_used
+        ? {
+            title: "Knowledge branch executed",
+            detail: (data.sources || []).length + " source reference(s) returned from retrieval.",
+            state: "done"
+          }
+        : {
+            title: "Ticket investigation branch executed",
+            detail: "The controlled ticket lookup path was selected; RAG was not used.",
+            state: "done"
+          },
+      data.requires_human
+        ? data.escalation_id
+          ? {
+              title: "Human escalation persisted",
+              detail: "Escalation #" + data.escalation_id + " was returned by the application service.",
+              state: "done"
+            }
+          : {
+              title: "Human support required",
+              detail: "No escalation ID was returned. Queue persistence was not confirmed; direct human contact is required.",
+              state: "warning"
+            }
+        : {
+            title: "No human handoff required",
+            detail: "The response was returned without a persisted escalation.",
+            state: "done"
+          }
+    ];
+    traceSteps.forEach(step => {
+      const item = document.createElement("div");
+      item.className = "execution-step " + step.state;
+      const marker = document.createElement("span");
+      marker.className = "execution-marker";
+      marker.textContent = step.state === "warning" ? "!" : "✓";
+      const copy = document.createElement("div");
+      copy.className = "execution-copy";
+      const title = document.createElement("strong");
+      title.textContent = step.title;
+      const detail = document.createElement("small");
+      detail.textContent = step.detail;
+      copy.append(title, detail);
+      item.append(marker, copy);
+      trace.appendChild(item);
+    });
+
     document.getElementById("rag-value").textContent = data.rag_used ? "Knowledge retrieval used" : "Knowledge retrieval not used";
     const sources = document.getElementById("sources-list");
     sources.innerHTML = "";
