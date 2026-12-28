@@ -4,7 +4,7 @@
 
 <p align="left">
   <a href="https://agentproof-demo-n13k.onrender.com/">Live application</a> ·
-  <a href="https://adityakulkarniak.github.io/AgentProof/">Interactive case study</a> ·
+  <a href="https://adityakulkarniak.github.io/AgentProof/">Interactive case study</a> ·\n  <a href="https://adityakulkarniak.github.io/AgentProof/visualizations/">Interactive system visuals</a> ·
   <a href="https://github.com/adityakulkarniak/AgentProof">Source code</a>
 </p>
 
@@ -28,7 +28,7 @@ The Render free-tier service may spin down after inactivity, so the first reques
 
 The repository's interactive case study explains the problem, system boundaries, workflow, technology decisions, customer-support scenarios, evaluation interpretation, deployment and limitations:
 
-**https://adityakulkarniak.github.io/AgentProof/**
+**https://adityakulkarniak.github.io/AgentProof/**\n\nInteractive execution map: **https://adityakulkarniak.github.io/AgentProof/visualizations/**
 
 A real demo GIF/video is a capture task, not an illustration task. No fabricated product recording or fake LangSmith screenshot is included. Add those assets after recording the deployed application and verifying a real trace.
 
