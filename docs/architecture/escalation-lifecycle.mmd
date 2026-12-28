@@ -1,0 +1,10 @@
+flowchart TD
+    graph[LangGraph result] --> validate[AIService validates classification]
+    validate --> decision{Graph state OR classification requires human?}
+    decision -->|No| response[Build AIChatResponse]
+    decision -->|Yes| create[create_escalation]
+    create --> saved{Escalation saved?}
+    saved -->|Yes| append[Append queue reference to answer]
+    append --> response
+    saved -->|No| fallback[Log failure and explain direct human contact is needed]
+    fallback --> response
