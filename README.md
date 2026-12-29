@@ -2,36 +2,33 @@
 
 **An explainable AI customer-support agent that answers from approved knowledge, investigates existing tickets through controlled tools, and escalates cases that need human attention.**
 
-<p align="left">
-  <a href="https://agentproof-demo-n13k.onrender.com/">Live application</a> ·
-  <a href="https://adityakulkarniak.github.io/AgentProof/">Interactive case study</a> ·\n  <a href="https://adityakulkarniak.github.io/AgentProof/visualizations/">Interactive system visuals</a> ·
-  <a href="https://github.com/adityakulkarniak/AgentProof">Source code</a>
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/Workflow-LangGraph-1C3C3C)
+![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+
+<p align="center">
+  <a href="https://agentproof-demo-n13k.onrender.com/"><strong>Open live demo</strong></a> ·
+  <a href="https://adityakulkarniak.github.io/AgentProof/"><strong>Explore case study</strong></a> ·
+  <a href="https://adityakulkarniak.github.io/AgentProof/visualizations/"><strong>View system visuals</strong></a>
 </p>
 
-> The interactive case study is published from `docs/` using GitHub Pages. It contains professional, code-based diagrams and interactive support-scenario walkthroughs. Real screen-recorded media and verified LangSmith trace evidence are intentionally marked as pending until captured from the running product.
+AgentProof is an independently built AI customer-support application. It combines knowledge-grounded responses, controlled ticket investigation and persisted human escalation in an explicit agent workflow.
 
-## Product demo
+The live demo is hosted on Render's free tier and may take a short time to wake after inactivity.
 
-**Live application:** https://agentproof-demo-n13k.onrender.com/
+## Explore the product
 
-| Product area | Link |
+| Entry point | What to look at |
 |---|---|
-| Dashboard | https://agentproof-demo-n13k.onrender.com/ |
-| AI Playground | https://agentproof-demo-n13k.onrender.com/playground |
-| Tickets | https://agentproof-demo-n13k.onrender.com/tickets-ui |
-| Escalations | https://agentproof-demo-n13k.onrender.com/escalations-ui |
-| API health | https://agentproof-demo-n13k.onrender.com/health |
-
-The Render free-tier service may spin down after inactivity, so the first request can take longer to load.
-
-## Real product walkthrough
-
-The repository's interactive case study explains the problem, system boundaries, workflow, technology decisions, customer-support scenarios, evaluation interpretation, deployment and limitations:
-
-**https://adityakulkarniak.github.io/AgentProof/**\n\nInteractive execution map: **https://adityakulkarniak.github.io/AgentProof/visualizations/**
-
-A real demo GIF/video is a capture task, not an illustration task. No fabricated product recording or fake LangSmith screenshot is included. Add those assets after recording the deployed application and verifying a real trace.
-
+| [Dashboard](https://agentproof-demo-n13k.onrender.com/) | Support workspace overview |
+| [AI Playground](https://agentproof-demo-n13k.onrender.com/playground) | Try customer-support conversations |
+| [Tickets](https://agentproof-demo-n13k.onrender.com/tickets-ui) | Browse ticket records |
+| [Escalations](https://agentproof-demo-n13k.onrender.com/escalations-ui) | Review persisted human-support cases |
+| [API documentation](https://agentproof-demo-n13k.onrender.com/docs) | Explore the FastAPI endpoints |
+| [Health check](https://agentproof-demo-n13k.onrender.com/health) | Check application availability |
+| [Interactive case study](https://adityakulkarniak.github.io/AgentProof/) | Understand the problem, architecture and product decisions |
+| [Interactive system visuals](https://adityakulkarniak.github.io/AgentProof/visualizations/) | Explore the workflow and system components |
 
 ## Engineering journey
 
@@ -197,21 +194,35 @@ A passing defined suite demonstrates behavior on those cases, not correctness fo
 4. Create a local `.env` using `.env.example` as the template. Set your local PostgreSQL credentials; do not commit this file.
 5. Create the PostgreSQL database and apply the repository's Alembic migrations.
 6. Start Ollama and pull the model configured in your local environment.
-7. Follow the repository's ingestion scripts and current source configuration to load approved knowledge documents.
-8. Start the API with Uvicorn using the application import path documented by the project.
+7. Apply the database migrations:
+   ```bash
+   alembic upgrade head
+   ```
+8. Start Ollama and pull the chat and embedding models configured for your environment.
+9. Ingest the included knowledge-base documents:
+   ```bash
+   # macOS / Linux
+   PYTHONPATH=src python scripts/ingest_knowledge.py
 
-Example development server command:
-```bash
-uvicorn agentproof.main:app --reload
-```
+   # Windows PowerShell
+   $env:PYTHONPATH = "src"
+   python scripts/ingest_knowledge.py
+   ```
+10. Start the application:
+   ```bash
+   # macOS / Linux
+   PYTHONPATH=src python -m uvicorn agentproof.main:app --reload
 
-The exact database role, migration command and ingestion inputs depend on your local configuration. Review `alembic.ini`, `.env.example`, `src/agentproof/config.py` and the ingestion scripts before running. Never publish database passwords or API keys.
+   # Windows PowerShell
+   $env:PYTHONPATH = "src"
+   python -m uvicorn agentproof.main:app --reload
+   ```
+
+Then open http://127.0.0.1:8000. Review `alembic.ini`, `.env.example` and `src/agentproof/config.py` when adapting the setup to your environment. Never commit database passwords or API keys.
 
 ## Deployment architecture
 
-The public application is deployed on Render:
-- Public app: https://agentproof-demo-n13k.onrender.com/
-- Interactive static case study: GitHub Pages from the repository's `docs/` directory (after Pages is enabled).
+The public application is deployed on Render. The interactive static case study is published through GitHub Pages from the repository's `docs/` directory.
 
 The static case study is separate from the FastAPI runtime. GitHub Pages serves HTML/CSS/JavaScript; the live product remains hosted by Render.
 
