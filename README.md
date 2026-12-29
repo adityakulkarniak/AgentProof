@@ -244,15 +244,18 @@ The static case study is separate from the FastAPI runtime. GitHub Pages serves 
 
 ## Repository structure
 
-- `src/agentproof/` — application, API, AI workflow, retrieval, persistence and services
-- `migrations/` — database migrations
-- `tests/` — automated tests
-- `data/` — project data and knowledge inputs
-- `docs/architecture/` — source architecture diagrams
-- `docs/index.html` — interactive product case study for GitHub Pages
+| Path | Purpose |
+|---|---|
+| `src/agentproof/api/` | HTTP routes and web pages |
+| `src/agentproof/agents/` | LangGraph support workflow |
+| `src/agentproof/ai/` | Model clients, prompts and classification |
+| `src/agentproof/rag/` and `retrieval/` | Knowledge retrieval and grounded response logic |
+| `src/agentproof/db/` and `services/` | Persistence and application services |
+| `src/agentproof/evaluation/` | Functional evaluation and quality diagnostics |
+| `src/agentproof/observability/` | Structured logging and optional tracing |
+| `migrations/` | Versioned database schema |
+| `tests/` | Unit, integration and API tests |
+| `data/knowledge_base/` | Approved support knowledge used by the demo |
+| `scripts/` | Knowledge ingestion and evaluation utilities |
+| `docs/` | Interactive case study, system visuals and architecture sources |
 
-## Links
-
-- [Live application](https://agentproof-demo-n13k.onrender.com/)
-- [Interactive case study](https://adityakulkarniak.github.io/AgentProof/)
-- [GitHub repository](https://github.com/adityakulkarniak/AgentProof)
