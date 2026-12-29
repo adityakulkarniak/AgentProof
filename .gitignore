@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -17,27 +16,17 @@ env/
 .env.*
 !.env.example
 
-# IDE
+# IDE and editor files
 .vscode/
 .idea/
 
-# Generated data
+# Generated and local data
 data/processed/*
 !data/processed/.gitkeep
-
-# Logs
+reports/
+logs/
 *.log
 
 # OS files
 .DS_Store
 Thumbs.db
-Add-Content .\.gitignore "`n# Generated AgentProof evaluation reports`nreports/evaluation/*.json"
-if (-not (Select-String -Path .gitignore -Pattern '^reports/$' -Quiet)) {
-    Add-Content .gitignore "`nreports/"
-}
-# Observability output
-logs/
-*.log
-
-# Generated evaluation reports
-reports/
