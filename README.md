@@ -192,14 +192,13 @@ A passing defined suite demonstrates behavior on those cases, not correctness fo
    pip install -r requirements.txt
    ```
 4. Create a local `.env` using `.env.example` as the template. Set your local PostgreSQL credentials; do not commit this file.
-5. Create the PostgreSQL database and apply the repository's Alembic migrations.
-6. Start Ollama and pull the model configured in your local environment.
+5. Create the PostgreSQL database. Ensure the database has the pgvector extension available for the project's vector-search schema.
+6. Start Ollama and pull the chat and embedding models configured in your local environment.
 7. Apply the database migrations:
    ```bash
    alembic upgrade head
    ```
-8. Start Ollama and pull the chat and embedding models configured for your environment.
-9. Ingest the included knowledge-base documents:
+8. Ingest the included knowledge-base documents:
    ```bash
    # macOS / Linux
    PYTHONPATH=src python scripts/ingest_knowledge.py
@@ -208,7 +207,7 @@ A passing defined suite demonstrates behavior on those cases, not correctness fo
    $env:PYTHONPATH = "src"
    python scripts/ingest_knowledge.py
    ```
-10. Start the application:
+9. Start the application:
    ```bash
    # macOS / Linux
    PYTHONPATH=src python -m uvicorn agentproof.main:app --reload
